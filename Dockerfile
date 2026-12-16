@@ -24,9 +24,9 @@ COPY nginx.conf /usr/local/openresty/nginx/conf/nginx.conf
 
 RUN groupadd --gid 10001 proxy-agent && \
     useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin proxy-agent && \
-    cd /usr/local/openresty/nginx && \
-    mkdir -p /data/nginx/cache client_body_temp proxy_temp fastcgi_temp uwsgi_temp scgi_temp && \
-    chown -hR proxy-agent:proxy-agent /data/nginx/cache logs client_body_temp proxy_temp fastcgi_temp uwsgi_temp scgi_temp && \
+    mkdir -p /data/nginx/cache && \
+    chown proxy-agent:proxy-agent /usr/local/openresty/nginx && \
+    chown -hR proxy-agent:proxy-agent /usr/local/openresty/nginx/logs /data/nginx/cache && \
     setcap cap_net_bind_service=+ep /usr/local/openresty/nginx/sbin/nginx
 
 COPY reload-watcher.sh /usr/local/openresty/
