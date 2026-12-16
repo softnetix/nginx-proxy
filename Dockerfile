@@ -1,6 +1,6 @@
 FROM openresty/openresty:1.31.9.1-2-resolute
 
-RUN apt update && apt install -y bash nano less jq curl iproute2 bind9-dnsutils netcat-openbsd gettext-base lsb-release luarocks logrotate wget gnupg ca-certificates git build-essential cmake inotify-tools docker.io && \
+RUN apt update && apt install -y bash nano less jq curl iproute2 bind9-dnsutils netcat-openbsd gettext-base lsb-release luarocks wget gnupg ca-certificates git build-essential cmake inotify-tools libcap2-bin && \
     rm -rf /var/lib/apt/lists/*
 
 ENV CMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -22,11 +22,12 @@ RUN rm -rf /usr/local/openresty/nginx/html \
 COPY html /usr/local/openresty/nginx/html
 COPY nginx.conf /usr/local/openresty/nginx/conf/nginx.conf
 
-COPY --chmod=644 logrotate/nginx /etc/logrotate.d/nginx
-
-RUN mkdir -p /data/nginx/cache
-
-RUN mv /etc/cron.daily/logrotate /etc/cron.hourly/logrotate
+RUN groupadd --gid 10001 proxy-agent && \
+    useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin proxy-agent && \
+    cd /usr/local/openresty/nginx && \
+    mkdir -p /data/nginx/cache client_body_temp proxy_temp fastcgi_temp uwsgi_temp scgi_temp && \
+    chown -hR proxy-agent:proxy-agent /data/nginx/cache logs client_body_temp proxy_temp fastcgi_temp uwsgi_temp scgi_temp && \
+    setcap cap_net_bind_service=+ep /usr/local/openresty/nginx/sbin/nginx
 
 COPY reload-watcher.sh /usr/local/openresty/
 RUN chmod +x /usr/local/openresty/reload-watcher.sh
